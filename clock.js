@@ -114,7 +114,7 @@
     let tc = null;
     if (g.type === 'friend') tc = readLobby();
     else if (g.type === 'bot' && g.bot) tc = g.bot.ranked ? readRanked() : readBots();
-    else if (g.type === 'online' && window.LA.myColor === 'w') {
+    else if (g.type === 'online' && window.LA.host) {
       tc = readLobby();
       if (window.LA.send) window.LA.send({ t: 'tc', min: tc ? tc.min : 0, inc: tc ? tc.inc : 0 });
     }
