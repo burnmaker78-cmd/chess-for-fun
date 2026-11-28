@@ -68,7 +68,7 @@
     window.LA.startGame({ mode: 'online', chaos: chaos || null });
   }
   function check() {
-    if (mine && theirs && window.LA.myColor === 'w') { // white coordinates so both sides start together
+    if (mine && theirs && window.LA.host) { // white coordinates so both sides start together
       const chaos = G() ? G().chaosAssignment : null;
       window.LA.send({ t: 'rematchGo', chaos });
       startNew(chaos);
