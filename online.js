@@ -21,7 +21,8 @@
 
   const who = c => c === 'both' ? 'both players' : c === 'w' ? 'White' : 'Black';
 
-  function begin(color, chaos) {
+  function begin(color, chaos, host) {
+    window.LA.host = !!host;
     window.LA.myColor = color;
     window.LA.startGame({ mode: 'online', chaos: chaos || null });
     $('opponent-line').textContent = '🌐 Online game — you are ' + (color === 'w' ? 'White' : 'Black');
@@ -34,7 +35,7 @@
     c.on('data', d => {
       if (!d) return;
       if (window.LA.onData) window.LA.onData(d);
-      if (d.t === 'start') begin('b', d.chaos);          // joiner: host decides the rules
+      if (d.t === 'start') begin((d.hostColor || 'w') === 'w' ? 'b' : 'w', d.chaos, false);       // joiner: host decides the rules
       if (d.t === 'move') {
         window.LA.remote = true;
         try { window.LA.makeMove(d.from, d.move, d.promo); } finally { window.LA.remote = false; }
@@ -54,8 +55,10 @@
     peer.on('connection', c => c.on('open', () => {
       wire(c);
       const chaos = window.LA.getChaos ? window.LA.getChaos() : null; // set in the Create Lobby tab
-      c.send({ t: 'start', chaos });
-      begin('w', chaos);
+      const pick = ($('online-side') || {}).value || 'w';
+      const mine = pick === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : pick;
+      c.send({ t: 'start', chaos, hostColor: mine });
+      begin(mine, chaos, true);
     }));
     peer.on('error', e => {
       if (e.type === 'unavailable-id' && tries < 5) host(tries + 1);
@@ -77,6 +80,10 @@
     peer.on('error', e => st(e.type === 'peer-unavailable' ? 'No game found with that PIN.' : 'Error: ' + e.type));
   }
 
+  const sideSel = document.createElement('select');
+  sideSel.id = 'online-side'; sideSel.style.cssText = 'margin:0 8px 8px 0;padding:8px;border-radius:8px';
+  sideSel.innerHTML = '<option value="w">Play White</option><option value="b">Play Black</option><option value="r">Random side</option>';
+  $('online-host-btn').parentNode.insertBefore(sideSel, $('online-host-btn'));
   $('online-host-btn').addEventListener('click', () => host(0));
   $('online-join-btn').addEventListener('click', join);
 })();
