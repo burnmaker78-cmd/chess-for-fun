@@ -158,7 +158,7 @@
   window.LA.onData = d => {
     if (d.t === 'hello') {
       opp = d;
-      const g = G(); if (g && g.type === 'online') { if (window.LA.myColor === 'b') g.rated = !!d.rated; tagRated(g); }
+      const g = G(); if (g && g.type === 'online') { if (!window.LA.host) g.rated = !!d.rated; tagRated(g); }
     }
     if (d.t === 'resign') { const g = G(); if (g) endNow(`${name(window.LA.myColor)} wins — ${name(window.LA.myColor === 'w' ? 'b' : 'w')} resigned`); }
     if (d.t === 'drawOffer') {
@@ -195,7 +195,7 @@
     if (g !== lastG) {
       lastG = g;
       if (g.type === 'online') {
-        const host = window.LA.myColor === 'w', s = $('online-rated');
+        const host = window.LA.host, s = $('online-rated');
         if (host) g.rated = !!(s && s.value === '1' && me());
         const u = me();
         if (window.LA.send) window.LA.send({ t: 'hello', user: u ? u.name : null, elo: u ? eloOf(u) : 0, rated: g.rated ? 1 : 0 });
