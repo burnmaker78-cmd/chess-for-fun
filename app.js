@@ -255,7 +255,23 @@ function makePieceEl(color, type) {
   /* ---------- Game state ---------- */
   let game = null; window.getLAGame = () => game;
   window.LA = { myColor: 'w', remote: false, onMove: null, startGame: o => startGame(o), makeMove: (f, m, p) => makeMove(f, m, p), getChaos: () => (selectedLobbyMode === 'chaos' ? chaosAssignment : null) };
-
+    window.LA.summon = function (r, c, color, type) {
+    if (!game || game.gameOver || !isChaosColor(game.turn) || game.board[r][c]) return false;
+    if (game.type === 'online' && !window.LA.remote && window.LA.send) window.LA.send({ t: 'summon', r, c, color, type });
+    pushHistory();
+    game.moves.push({ from: { r, c }, move: { r, c }, color: game.turn, before: R.cloneBoard(game.board), ep: game.enPassantTarget, summon: true });
+    game.board[r][c] = { type, color, hasMoved: true };
+    game.moveLog.push({ color: game.turn, notation: type.toUpperCase() + '@' + 'abcdefgh'[c] + (8 - r) });
+    renderMoveLog();
+    game.enPassantTarget = null;
+    game.lastMove = { from: { r, c }, to: { r, c } };
+    game.turn = game.turn === 'w' ? 'b' : 'w';
+    game.selected = null; game.legalTargets = []; game.chaosTargets = null; game.pendingPromotion = null;
+    checkGameEnd(); computeHint(); render();
+    if (!game.gameOver) { resolvePremove(); maybeBotMove(); }
+    return true;
+  };
+  
   function newGameState(opts) {
     return {
       type: opts.mode,                 // 'bot' | 'friend'
