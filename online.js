@@ -12,7 +12,16 @@
     const g = window.getLAGame && window.getLAGame();
     document.body.classList.toggle('online', !!g && g.type === 'online');
   }, 400);
-
+    const ICE = [
+    { urls: 'stun:stun.relay.metered.ca:80' },
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'turn:global.relay.metered.ca:80', username: 'c6f7fd1691e8c0e0c3ded084', credential: 'T/Lk6siQkJPDKZU0' },
+    { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: 'c6f7fd1691e8c0e0c3ded084', credential: 'T/Lk6siQkJPDKZU0' },
+    { urls: 'turn:global.relay.metered.ca:443', username: 'c6f7fd1691e8c0e0c3ded084', credential: 'T/Lk6siQkJPDKZU0' },
+    { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: 'c6f7fd1691e8c0e0c3ded084', credential: 'T/Lk6siQkJPDKZU0' }
+  ];
+  const PEER_OPTS = { config: { iceServers: ICE } };
+  
   function cleanup() {
     try { if (conn) conn.close(); } catch (e) {}
     try { if (peer) peer.destroy(); } catch (e) {}
@@ -50,7 +59,8 @@
   function host(tries) {
     cleanup();
     const pin = String(Math.floor(1000 + Math.random() * 9000));
-    peer = new Peer('lachess-' + pin);
+    peer = new Peer('lachess-' + pin, PEER_OPTS);
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     peer.on('open', () => st('Waiting for your opponent… PIN: ' + pin));
     peer.on('connection', c => c.on('open', () => {
       wire(c);
@@ -71,11 +81,12 @@
     if (!/^\d{4}$/.test(pin)) return st('Enter the 4-digit PIN.');
     cleanup();
     st('Connecting…');
-    peer = new Peer();
+    peer = new Peer(undefined, PEER_OPTS);
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     peer.on('open', () => {
       const c = peer.connect('lachess-' + pin, { reliable: true });
       c.on('open', () => wire(c));
-      setTimeout(() => { if (!c.open) st('Could not connect. Check the PIN (a strict network can also block this).'); }, 10000);
+      setTimeout(() => { if (!c.open) st('Could not connect. Check the PIN (a strict network can also block this).'); }, 25000);
     });
     peer.on('error', e => st(e.type === 'peer-unavailable' ? 'No game found with that PIN.' : 'Error: ' + e.type));
   }
