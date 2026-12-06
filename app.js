@@ -182,7 +182,7 @@ function makePieceEl(color, type) {
   });
   document.getElementById('chaos-unlock-submit').addEventListener('click', () => {
     const code = document.getElementById('chaos-code-input').value.trim();
-    if (code === '3105') {
+    if (code === '1337') {
       chaosUnlocked = true;
       document.getElementById('chaos-unlock-modal').classList.add('hidden');
       document.getElementById('chaos-code-input').value = '';
