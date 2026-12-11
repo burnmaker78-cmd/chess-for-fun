@@ -76,4 +76,5 @@
     }
     if (prev) prev(d);
   };
+  if (window.LA) window.LA.openSummon = open;
 })();
