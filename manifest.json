@@ -1,0 +1,12 @@
+{
+  "name": "LAChess",
+  "short_name": "LAChess",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1a22",
+  "theme_color": "#1a1a22",
+  "icons": [
+    { "src": "favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
