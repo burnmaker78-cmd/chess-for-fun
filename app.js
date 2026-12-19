@@ -468,41 +468,20 @@ function makePieceEl(color, type) {
      return;
    }
 
-    const piece = game.board[r][c];
+        const piece = game.board[r][c];
     let target = game.legalTargets.find(t => t.r === r && t.c === c);
     if (!target && game.selected && game.chaosTargets) target = game.chaosTargets.find(t => t.r === r && t.c === c);
     if (game.selected && target) {
       makeMove(game.selected, target);
       return;
     }
+    if (game.selected && game.selected.r === r && game.selected.c === c) {
+      game.selected = null; game.legalTargets = []; game.chaosTargets = null; render(); return;
+    }
     if (piece && (piece.color === game.turn || isChaosColor(game.turn))) {
       game.selected = { r, c };
       game.legalTargets = R.legalMovesForSquare(game.board, r, c, game.enPassantTarget, null);
       game.chaosTargets = isChaosColor(game.turn) ? R.legalMovesForSquare(game.board, r, c, game.enPassantTarget, () => true) : null;
-    } else {
-      game.selected = null;
-      game.legalTargets = [];
-    }
-    render();
-  }
-
-  function handlePremoveClick(r, c, myColor) {
-    if (!settings.premove) return;
-    const piece = game.board[r][c];
-    if (game.selected) {
-      const targets = R.legalMovesForSquare(game.board, game.selected.r, game.selected.c, game.enPassantTarget, isChaosColor);
-      const t = targets.find(t => t.r === r && t.c === c);
-      if (t) {
-        game.premoveQueued = { from: game.selected, to: { r, c }, move: t };
-        game.selected = null;
-        game.legalTargets = [];
-        render();
-        return;
-      }
-    }
-    if (piece && piece.color === myColor) {
-      game.selected = { r, c };
-      game.legalTargets = R.legalMovesForSquare(game.board, r, c, game.enPassantTarget, isChaosColor);
     } else {
       game.selected = null;
       game.legalTargets = [];
