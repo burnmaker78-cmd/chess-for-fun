@@ -2,7 +2,7 @@
 (function () {
   const R = window.ChessRules, $ = id => document.getElementById(id);
   const FILES = 'abcdefgh', sq = (r, c) => FILES[c] + (8 - r);
-  const ENGINE_FILE = 'stockfish-18-lite-single.js';
+  const ENGINE_FILE = 'stockfish-19-lite-single.js';
   const wpOf = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
 
   const css = document.createElement('style');
