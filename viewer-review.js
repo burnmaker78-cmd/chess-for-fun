@@ -3,7 +3,7 @@
 (function () {
   const R = window.ChessRules, B = window.ChessBot, $ = id => document.getElementById(id);
   const FILES = 'abcdefgh', sqn = (r, c) => FILES[c] + (8 - r);
-  const ENGINE_FILE = 'stockfish-18-lite-single.js';
+  const ENGINE_FILE = 'stockfish-19-lite-single.js';
   const CL = {
     brilliant: ['#1baca6', '!!', 'Brilliant'], great: ['#5b8def', '!', 'Great'], best: ['#7bb33a', '★', 'Best'],
     excellent: ['#8cc152', '✓', 'Excellent'], good: ['#8aa27a', '•', 'Good'], book: ['#a88b5e', '≡', 'Book'],
