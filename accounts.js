@@ -227,7 +227,7 @@
     const scored = legal.map(m => {
       const nb = R.applyMove(board, m.from, { r: m.move.r, c: m.move.c }, m.move, 'q').board;
       const nep = m.move.doublePush ? { r: (m.from.r + m.move.r) / 2, c: m.from.c } : null;
-      return { m, s: sign * search(nb, Math.max(cfg.depth - 1, 0), -Infinity, Infinity, color === 'b', nep) + (Math.random() * 2 - 1) * cfg.noise };
+      return { m, s: sign * search(nb, Math.max(cfg.depth - 1, 0), -Infinity, Infinity, color === 'b', nep) + (Math.random() * 2 - 1) * cfg.noise - (B.repPenalty ? B.repPenalty(board, color, m.from, m.move) : 0) };
     }).sort((a, b) => b.s - a.s);
     let i = 0;
     // people slip with decent-looking moves far more often than random ones
