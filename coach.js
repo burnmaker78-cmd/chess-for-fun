@@ -3,8 +3,7 @@
   const R = window.ChessRules, $ = id => document.getElementById(id);
   const FILES = 'abcdefgh', sq = (r, c) => FILES[c] + (8 - r);
   const rc = s => ({ r: 8 - +s[1], c: FILES.indexOf(s[0]) });
-  const ENGINE_FILE = 'stockfish-19
-    -lite-single.js';
+  const ENGINE_FILE = 'stockfish-19-lite-single.js';
   const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
   const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const LEVELS = [['Beginner', 0, 120], ['Casual', 3, 200], ['Club', 8, 300], ['Strong', 14, 500], ['Master', 20, 800]];
