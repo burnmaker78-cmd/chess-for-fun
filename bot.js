@@ -1,7 +1,8 @@
 /* ---------- Bot opponents ---------- */
 /* Original bot roster with ELO-style ratings (not affiliated with chess.com).
    Strength is approximated via search depth, blunder chance, and eval noise -
-   not a real rating, just tuned to feel roughly like the labeled range. */
+   not a real rating, just tuned to feel roughly like the labeled range.
+   Bots now vary their openings and avoid shuffling pieces back and forth. */
 
 (function () {
   const R = window.ChessRules;
@@ -115,6 +116,25 @@
     return best;
   }
 
+  /* ---------- anti-repetition: a penalty (in centipawns) for repeating positions or undoing our last move ---------- */
+  const posKey = (b, turn) => b.map(r => r.map(p => p ? p.color + p.type : '.').join('')).join('/') + turn;
+  function repPenalty(board, color, from, move) {
+    const g = window.getLAGame && window.getLAGame();
+    if (!g || !g.moves || !g.moves.length) return 0;
+    const after = R.applyMove(board, from, { r: move.r, c: move.c }, move, 'q').board;
+    const opp = color === 'w' ? 'b' : 'w', k = posKey(after, opp);
+    let seen = 0;
+    for (const m of g.moves) if (m.before && m.color === opp && posKey(m.before, m.color) === k) seen++;
+    let pen = seen * 70;
+    for (let i = g.moves.length - 1; i >= 0; i--) {            // our previous move: don't just take it back
+      const m = g.moves[i];
+      if (m.color !== color) continue;
+      if (!m.summon && m.move && m.from && m.move.r === from.r && m.move.c === from.c && m.from.r === move.r && m.from.c === move.c) pen += 45;
+      break;
+    }
+    return pen;
+  }
+
   /* Picks a move for `color` using the given bot config. Returns {from, move} or null. */
   function pickBotMove(board, color, enPassantTarget, botConfig) {
     const legal = R.allLegalMoves(board, color, enPassantTarget, null);
@@ -125,30 +145,38 @@
       return legal[Math.floor(Math.random() * legal.length)];
     }
 
+    const varied = botConfig.varied !== false;
+    const g = varied && window.getLAGame ? window.getLAGame() : null;
+    const opening = !!g && !!g.moves && g.moves.length < 10;
     const maximizing = color === 'w';
-    let best = null;
+    const margin = Math.max(botConfig.noise * 1.5, 20) + (opening ? 60 : 0) + 80; // keep exact scores for near-best moves
     const ordered = orderMoves(legal);
-    let alpha = -Infinity, beta = Infinity;
+    const cands = [];
+    let bestScore = null;
+
     for (const { from, move } of ordered) {
       const { board: after } = R.applyMove(board, from, { r: move.r, c: move.c }, move, 'q');
       const nextEP = move.doublePush ? { r: (from.r + move.r) / 2, c: from.c } : null;
-      const result = minimax(after, Math.max(botConfig.depth - 1, 0), alpha, beta, !maximizing, nextEP);
+      const lo = bestScore === null || !maximizing ? -Infinity : bestScore - margin;
+      const hi = bestScore === null || maximizing ? Infinity : bestScore + margin;
+      const result = minimax(after, Math.max(botConfig.depth - 1, 0), lo, hi, !maximizing, nextEP);
       let score = result.score + (Math.random() * 2 - 1) * botConfig.noise;
-      if (maximizing) {
-        if (best === null || score > best.score) best = { score, from, move };
-        alpha = Math.max(alpha, score);
-      } else {
-        if (best === null || score < best.score) best = { score, from, move };
-        beta = Math.min(beta, score);
-      }
+      if (varied) { const pen = repPenalty(board, color, from, move); score += maximizing ? -pen : pen; }
+      cands.push({ score, from, move });
+      if (bestScore === null || (maximizing ? score > bestScore : score < bestScore)) bestScore = score;
     }
-    return best ? { from: best.from, move: best.move } : ordered[0];
+
+    // choose randomly among moves that are about equally good (wider in the opening)
+    const v = varied ? (opening ? 35 : 10) : 0;
+    const pool = cands.filter(c => maximizing ? c.score >= bestScore - v : c.score <= bestScore + v);
+    const pick = pool[Math.floor(Math.random() * pool.length)] || cands[0];
+    return { from: pick.from, move: pick.move };
   }
 
   /* Best-move hint: full-strength search regardless of bot difficulty. */
   function findBestMove(board, color, enPassantTarget, depth) {
-    return pickBotMove(board, color, enPassantTarget, { depth: depth || 3, blunder: 0, noise: 0 });
+    return pickBotMove(board, color, enPassantTarget, { depth: depth || 3, blunder: 0, noise: 0, varied: false });
   }
 
-  window.ChessBot = { BOT_ROSTER, evaluate, pickBotMove, findBestMove };
+  window.ChessBot = { BOT_ROSTER, evaluate, pickBotMove, findBestMove, repPenalty };
 })();
