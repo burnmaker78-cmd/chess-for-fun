@@ -2,7 +2,7 @@
 (function () {
   const R = window.ChessRules, $ = id => document.getElementById(id);
   const FILES = 'abcdefgh', sq = (r, c) => FILES[c] + (8 - r);
-  const ENGINE_FILE = 'stockfish-19-lite-single.js';
+  const ENGINE_FILE = 'stockfish-18-lite-single.js';
   const wpOf = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
 
   const css = document.createElement('style');
@@ -25,6 +25,10 @@
     <div class="controls"><button id="an-undo">↶ Undo</button><button id="an-reset">Reset</button><button id="an-flip">Flip</button></div>
     <div class="an-lines" id="an-lines">Starting engine…</div></div>`;
   document.body.appendChild(scr);
+  scr.querySelector('.wrap').insertAdjacentHTML('beforeend', `
+    <div class="pf-find" style="margin-top:14px"><input id="an-fen" placeholder="Paste a FEN to set up a position (empty = standard start)">
+    <button class="primary-btn" id="an-setfen">Set position</button><p id="an-fenerr" class="error-text"></p></div>`);
+
 
   const side = document.querySelector('.lac-side');
   if (side) {
@@ -35,9 +39,46 @@
     side.insertBefore(b, prof || null);
   }
 
+  let startFen = null;
+  function parseFen(fen) {
+    const f = fen.trim().split(/\s+/);
+    const rows = (f[0] || '').split('/');
+    if (f.length < 2 || rows.length !== 8) throw new Error('bad');
+    const board = rows.map(row => {
+      const out = [];
+      for (const ch of row) {
+        if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) out.push(null); }
+        else {
+          const type = ch.toLowerCase();
+          if (!'kqrbnp'.includes(type)) throw new Error('bad');
+          out.push({ type, color: ch === ch.toUpperCase() ? 'w' : 'b', hasMoved: true });
+        }
+      }
+      if (out.length !== 8) throw new Error('bad');
+      return out;
+    });
+    const castle = f[2] || '-';
+    const keep = (r, c, type, color, ok) => { const p = board[r][c]; if (p && p.type === type && p.color === color && ok) p.hasMoved = false; };
+    keep(7, 4, 'k', 'w', /[KQ]/.test(castle)); keep(7, 7, 'r', 'w', castle.includes('K')); keep(7, 0, 'r', 'w', castle.includes('Q'));
+    keep(0, 4, 'k', 'b', /[kq]/.test(castle)); keep(0, 7, 'r', 'b', castle.includes('k')); keep(0, 0, 'r', 'b', castle.includes('q'));
+    const kings = { w: 0, b: 0 };
+    board.forEach(r => r.forEach(p => { if (p && p.type === 'k') kings[p.color]++; }));
+    if (kings.w !== 1 || kings.b !== 1) throw new Error('kings');
+    let ep = null;
+    if (f[3] && /^[a-h][36]$/.test(f[3])) ep = { r: 8 - +f[3][1], c: FILES.indexOf(f[3][0]) };
+    return { board, ep, turn: f[1] === 'b' ? 'b' : 'w', last: null };
+  }
+  $('an-setfen').onclick = () => {
+    const v = $('an-fen').value.trim(), err = $('an-fenerr');
+    err.textContent = '';
+    if (!v) { startFen = null; return reset(); }
+    try { parseFen(v); } catch (e) { err.textContent = 'That doesn’t look like a valid FEN.'; return; }
+    startFen = v; flip = parseFen(v).turn === 'b'; reset();
+  };
+
   /* ---------- position state ---------- */
   let states, moves, sel = null, flip = false;
-  function reset() { states = [{ board: R.makeInitialBoard(), ep: null, turn: 'w', last: null }]; moves = []; sel = null; draw(); request(); }
+  function reset() { states = [startFen ? parseFen(startFen) : { board: R.makeInitialBoard(), ep: null, turn: 'w', last: null }]; moves = []; sel = null; draw(); request(); }
   const cur = () => states[states.length - 1];
 
   function draw() {
@@ -110,7 +151,7 @@
   }
   function startSearch() {
     want = false; searching = true; info = {};
-    w.postMessage('position startpos' + (moves.length ? ' moves ' + moves.join(' ') : ''));
+    w.postMessage((startFen ? 'position fen ' + startFen : 'position startpos') + (moves.length ? ' moves ' + moves.join(' ') : ''));
     w.postMessage('go movetime 4000');
   }
 

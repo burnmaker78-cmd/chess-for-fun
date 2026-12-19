@@ -14,6 +14,11 @@
     <p class="hint-text">ChessKid doesn’t offer a public game list, so it can’t be imported.</p>
     <div id="im-list"></div></div>`;
   document.body.appendChild(scr);
+  scr.querySelector('#im-list').insertAdjacentHTML('beforebegin', `
+    <h3 style="margin:18px 0 6px">Paste a PGN</h3>
+    <textarea id="pg-text" placeholder="Paste a game's PGN here" style="width:100%;box-sizing:border-box;min-height:110px;border-radius:8px;border:1px solid #444;background:#15151b;color:#fff;padding:10px"></textarea>
+    <button class="primary-btn" id="pg-go" style="margin-top:8px">Open PGN</button><p id="pg-err" class="error-text"></p>`);
+
   const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden')); $(id).classList.remove('hidden'); };
   const side = document.querySelector('.lac-side');
   if (side) {
@@ -113,6 +118,20 @@
       list.textContent = e.message === 'nf' ? 'No player found with that username.' : 'Couldn’t load games. Check the spelling, or the site may be blocking the request.';
     }
   }
+  $('pg-go').onclick = () => {
+    const err = $('pg-err'); err.textContent = '';
+    const one = $('pg-text').value.split(/\n\s*\n(?=\[Event )/)[0];
+    if (/\[FEN "/.test(one)) { err.textContent = 'This PGN starts from a custom position. Paste its FEN into the Analysis board instead.'; return; }
+    const sans = pgnMoves(one);
+    if (!sans.length) { err.textContent = 'No moves found in that text.'; return; }
+    const mv = toMv(sans), got = mv ? mv.split(' ').length : 0;
+    if (!got) { err.textContent = 'Couldn’t read the first move.'; return; }
+    if (!window.LAOpen) { err.textContent = 'The game viewer isn’t loaded (check games.js).'; return; }
+    if (got < sans.length) err.textContent = `Stopped at move ${got + 1} (“${sans[got]}” couldn’t be read), so I opened the part that could be.`;
+    const tag = n => { const m = new RegExp('\\[' + n + ' "([^"]*)"\\]').exec(one); return m ? m[1] : ''; };
+    const r = tag('Result') || ((/(1-0|0-1|1\/2-1\/2)\s*$/.exec(one.trim()) || ['*'])[0]);
+    window.LAOpen({ id: Date.now(), res: /^(1-0|0-1|1\/2-1\/2)$/.test(r) ? r : '*', me: 'w', opp: tag('Black') || 'Black', oppElo: +tag('BlackElo') || null, tc: tag('Event') || 'PGN', mv }, tag('White') || 'White');
+  };
   $('im-go').onclick = load;
   $('im-user').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
 })();
